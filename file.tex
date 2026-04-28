@@ -1,0 +1,129 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{geometry}
+\geometry{a4paper, margin=2.5cm}
+
+\begin{document}
+
+\title{Project Proposal: Predicting Child Vulnerability to Online Exploitation in Nepal Using Machine Learning}
+
+\author{
+    \IEEEauthorblockN{[Your Full Name]}
+    \IEEEauthorblockA{
+        \textit{Module: Machine Learning (STW7072CEM)} \\
+        \textit{Softwarica College of IT \& E-Commerce} \\
+        \textit{In collaboration with Coventry University} \\
+        Student ID: [Your Student ID] \\
+        Module Leader: Shrawan Thakur
+    }
+}
+
+\maketitle
+
+%% ---------------------------------------------------------------
+\begin{abstract}
+Child online exploitation is an escalating crisis in developing nations, including Nepal, where rapid internet adoption among youth has far outpaced the development of digital child protection systems. This project proposes the application of supervised machine learning classification techniques to predict child vulnerability to online exploitation using structured socioeconomic and demographic survey data from the UNICEF Multiple Indicator Cluster Survey (MICS) Nepal 2025. Three classification algorithms — Support Vector Machine (SVM), Random Forest, and Optimised K-Nearest Neighbour (KNN) — will be comparatively evaluated. A composite vulnerability label will be engineered from key risk indicators including school attendance, internet access, household wealth, exposure to domestic violence, and parental supervision. Model interpretability will be achieved through SHAP (SHapley Additive exPlanations) analysis. The project is framed within the broader discourse of AI safety, examining the ethical implications of deploying automated decision-making systems in child welfare contexts in Nepal.
+\end{abstract}
+
+%% ---------------------------------------------------------------
+\section{Introduction}
+The proliferation of internet-enabled devices across Nepal has dramatically increased children's exposure to digital environments. According to UNICEF \cite{unicef}, children in low- and middle-income countries are among the most vulnerable to online grooming, harassment, and exploitation, yet they remain the least protected. In Nepal, the absence of robust digital literacy programmes, limited parental awareness, and weak enforcement of child online protection laws create conditions in which vulnerable children can be easily targeted.
+
+Machine learning offers a promising avenue for identifying at-risk children at scale, enabling authorities and welfare organisations to allocate intervention resources more effectively. However, the use of AI in child protection also raises serious ethical questions around bias, privacy, and accountability — questions that this project will critically examine. This proposal outlines a plan to build, train, and evaluate three ML classifiers on nationally representative survey data from Nepal, with the dual aim of producing a practically useful vulnerability prediction model and contributing to the discourse on responsible AI in child safety systems.
+
+%% ---------------------------------------------------------------
+\section{Problem Statement}
+Despite growing awareness of child online exploitation in Nepal, there is currently no systematic, data-driven mechanism for identifying which children are most at risk before harm occurs. Existing approaches rely heavily on reactive case reporting, which fails to reach children who lack access to support networks or whose exploitation goes unreported. The lack of predictive tools means that limited intervention resources are not targeted efficiently, leaving the most vulnerable children — those in poverty, out of school, or exposed to domestic violence — disproportionately unprotected. This project addresses the problem of predicting child vulnerability to online exploitation using structured demographic and socioeconomic indicators derived from national survey data in Nepal.
+
+%% ---------------------------------------------------------------
+\section{Research Gap and Research Questions}
+While machine learning has been applied to child protection problems in high-income countries \cite{vaithianathan}, there is a significant gap in the literature concerning the application of ML-based vulnerability prediction in the context of Nepal and South Asia more broadly. Existing studies rarely incorporate locally representative datasets, and few examine the intersection of AI safety and child welfare in developing-country contexts.
+
+This project is guided by the following research questions:
+
+\begin{enumerate}
+    \item Which machine learning classification algorithm — SVM, Random Forest, or KNN — most accurately predicts child vulnerability to online exploitation using the UNICEF MICS Nepal 2025 dataset?
+    \item Which socioeconomic and demographic features are the most significant predictors of child vulnerability, as identified through SHAP explainability analysis?
+    \item What are the ethical risks and AI safety implications of deploying automated vulnerability prediction systems in child welfare contexts in Nepal?
+\end{enumerate}
+
+%% ---------------------------------------------------------------
+\section{Methodology}
+The project will follow a structured ML pipeline:
+
+\begin{enumerate}
+    \item \textbf{Data Acquisition:} Download the UNICEF MICS Nepal 2025 dataset from \url{https://mics.unicef.org/surveys} and convert SPSS \texttt{.sav} files to CSV using Python (\texttt{pyreadstat}).
+    \item \textbf{Exploratory Data Analysis (EDA):} Examine distributions, missing values, class imbalance, and feature correlations using \texttt{pandas}, \texttt{seaborn}, and \texttt{matplotlib}.
+    \item \textbf{Target Variable Engineering:} Construct a binary vulnerability label from a composite of risk indicators: out-of-school status, internet/phone access without supervision, low household wealth quintile, and exposure to violent discipline at home.
+    \item \textbf{Preprocessing:} Handle missing values via median/mode imputation, encode categorical variables, and apply \texttt{StandardScaler} normalisation for distance-based models.
+    \item \textbf{Model Training and Evaluation:} Train and evaluate SVM, Random Forest, and KNN using stratified 5-fold cross-validation. Metrics: accuracy, precision, recall (primary), and F1-score.
+    \item \textbf{Explainability:} Apply SHAP to the best-performing model to identify the most influential features.
+    \item \textbf{Ethical Analysis:} Critically assess algorithmic bias, data privacy, and the appropriate role of AI in child safeguarding decisions.
+\end{enumerate}
+
+%% ---------------------------------------------------------------
+\section{Algorithms and Justification}
+
+\subsection{Support Vector Machine (SVM)}
+SVM constructs an optimal hyperplane to maximise the margin between classes \cite{svm}. It is well-suited to structured tabular data with a moderate number of features and performs robustly even when classes are not perfectly linearly separable through the use of kernel functions (RBF kernel will be used here).
+
+\subsection{Random Forest}
+Random Forest is an ensemble of decision trees trained on bootstrapped subsets of the data \cite{breiman}. It handles class imbalance well, is robust to outliers, and provides native feature importance scores — valuable for understanding which risk factors drive vulnerability predictions.
+
+\subsection{Optimised K-Nearest Neighbour (KNN)}
+KNN is a non-parametric classifier that assigns labels based on the majority class among the $k$ nearest neighbours in feature space. Grid search cross-validation will be used to identify the optimal value of $k$. KNN serves as an interpretable baseline and is included to reflect the module's curriculum coverage.
+
+%% ---------------------------------------------------------------
+\section{Dataset}
+\begin{itemize}
+    \item \textbf{Name:} UNICEF Multiple Indicator Cluster Survey (MICS) — Nepal 2025
+    \item \textbf{Source:} \url{https://mics.unicef.org/surveys}
+    \item \textbf{Collected by:} Nepal Central Bureau of Statistics in collaboration with UNICEF
+    \item \textbf{Format:} SPSS \texttt{.sav} (convertible to CSV)
+    \item \textbf{Size:} 13,000+ household records with child-level modules
+    \item \textbf{Key Features:} Age, sex, province, household wealth index, school attendance status, internet/phone access, exposure to violent discipline, parental education, and adult supervision
+    \item \textbf{Target Variable:} Binary composite vulnerability label (High Risk / Low Risk) engineered from the above indicators
+    \item \textbf{Relevance:} Nationally representative, Nepal-specific, and ethically collected under UNICEF's data governance framework
+\end{itemize}
+
+%% ---------------------------------------------------------------
+\section{Expected Outcomes}
+\begin{itemize}
+    \item A comparative performance evaluation of SVM, Random Forest, and KNN on child vulnerability classification, with recall prioritised as the primary safety-critical metric
+    \item Identification of the top predictive risk factors via SHAP explainability analysis
+    \item A fully reproducible Python implementation in Google Colab/Jupyter Notebook
+    \item A critical discussion of AI safety, algorithmic fairness, and ethical governance considerations for child protection AI systems in Nepal
+    \item An IEEE-formatted research report suitable for academic submission
+\end{itemize}
+
+%% ---------------------------------------------------------------
+\section{Conclusion}
+This project proposes a meaningful and technically rigorous application of machine learning to child online safety in Nepal — a problem of significant social importance that has received limited attention in the ML literature. By combining three classification algorithms with SHAP-based explainability and a grounded ethical analysis, the project aims to produce both a practically useful prediction model and a critical examination of the responsibilities that accompany the deployment of AI in child welfare contexts. The UNICEF MICS Nepal 2025 dataset provides a strong, nationally representative empirical foundation for this work.
+
+%% ---------------------------------------------------------------
+\begin{thebibliography}{00}
+
+\bibitem{mics} Central Bureau of Statistics \& UNICEF, ``Nepal Multiple Indicator Cluster Survey 2025,'' UNICEF, Kathmandu, Nepal, 2026. [Online]. Available: \url{https://mics.unicef.org/surveys}
+
+\bibitem{unicef} UNICEF, ``Child Online Safety: Minimising the Risk of Violence, Abuse and Exploitation Online,'' UNICEF, New York, 2020.
+
+\bibitem{vaithianathan} R. Vaithianathan, T. Maloney, E. Putnam-Hornstein, and N. Jiang, ``Children in the Public Benefit System at Risk of Maltreatment: Identification via Predictive Modeling,'' \textit{American Journal of Preventive Medicine}, vol. 45, no. 3, pp. 354--359, 2013.
+
+\bibitem{svm} C. Cortes and V. Vapnik, ``Support-Vector Networks,'' \textit{Machine Learning}, vol. 20, no. 3, pp. 273--297, 1995.
+
+\bibitem{breiman} L. Breiman, ``Random Forests,'' \textit{Machine Learning}, vol. 45, no. 1, pp. 5--32, 2001.
+
+\bibitem{shap} S. M. Lundberg and S.-I. Lee, ``A Unified Approach to Interpreting Model Predictions,'' \textit{Advances in Neural Information Processing Systems}, vol. 30, 2017.
+
+\bibitem{nepal_law} Government of Nepal, ``Child Act 2018,'' Ministry of Women, Children and Senior Citizens, Kathmandu, Nepal, 2018.
+
+\end{thebibliography}
+
+\end{document}

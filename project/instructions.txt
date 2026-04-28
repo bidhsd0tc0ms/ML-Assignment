@@ -1,0 +1,143 @@
+==============================================================
+SUBMISSION INSTRUCTIONS - What to do before submitting
+==============================================================
+
+This file lists the three remaining steps required before you can
+zip up the project and hand it in. Everything else (paper, proposal,
+appendices, figures, code, README, screencast script) is already
+done and pushed to GitHub.
+
+
+--------------------------------------------------------------
+STEP 1 - Fill in your name, student ID, and email (2 minutes)
+--------------------------------------------------------------
+
+The paper, proposal, and README currently contain three
+placeholders:
+
+    [Your Full Name]
+    [Your Student ID]
+    [your.email@softwarica.edu.np]
+
+A helper script does all the substitutions in one go.
+
+    cd /Users/bipinrimal/Downloads/Bidhya/project
+    ./fill_author.sh "Bipin Rimal" "12345678" "brimal@softwarica.edu.np"
+
+Replace the three quoted strings with your real values. Then
+recompile both PDFs:
+
+    pdflatex paper.tex && pdflatex paper.tex
+    pdflatex proposal.tex
+
+Verify with:
+
+    grep -n "Your Full Name\|Your Student ID\|your.email" \
+        paper.tex proposal.tex README.md
+    # Should return nothing.
+
+
+--------------------------------------------------------------
+STEP 2 - Record the screencast (5 to 10 minutes)
+--------------------------------------------------------------
+
+The assignment brief explicitly asks for "a short screencast/video
+of your code running, or a link to the screencast/video if it is
+too large to include."
+
+Open SCREENCAST.md in this folder. It contains a timestamped 3 to 5
+minute recording script. Walk through it once on screen with mic
+on, save the recording as screencast.mp4 (or .mov) in this
+project/ folder.
+
+Quick recipe (macOS):
+
+    1. Press Cmd + Shift + 5
+    2. Click "Options" - choose your microphone
+    3. Click "Record Selected Portion" or "Record Entire Screen"
+    4. Follow the SCREENCAST.md script
+    5. Stop and save into project/
+
+If the resulting file is over 50 MB:
+
+    - Upload it to YouTube (set to Unlisted) or Google Drive
+      (anyone with link can view)
+    - Save the URL into project/screencast_link.txt
+    - Do not include the video file in the zip
+
+
+--------------------------------------------------------------
+STEP 3 - Build the submission zip (1 minute)
+--------------------------------------------------------------
+
+The brief says the file should be named NAME_studentID. The
+following command builds a clean zip excluding caches, virtualenvs,
+and macOS metadata:
+
+    cd /Users/bipinrimal/Downloads/Bidhya
+    NAME=BipinRimal      # no spaces; replace with your real name
+    SID=12345678         # replace with your real student ID
+    zip -r "${NAME}_${SID}.zip" project/ "Nepal MICS7 Datasets/" \
+        -x "*/.venv/*" \
+        -x "*/__pycache__/*" \
+        -x "*/.DS_Store" \
+        -x "*/.ipynb_checkpoints/*" \
+        -x "*/.git/*" \
+        -x "*/paper.aux" -x "*/paper.log" -x "*/paper.out" \
+        -x "*/proposal.aux" -x "*/proposal.log"
+    ls -lh "${NAME}_${SID}.zip"
+
+
+--------------------------------------------------------------
+OPTIONAL - Trim the MICS dataset from the zip
+--------------------------------------------------------------
+
+The Nepal MICS7 SPSS folder is roughly 50 to 100 MB. The brief
+does not require redistributing it (the marker is expected to have
+their own copy via UNICEF), but the README points to where it
+should sit.
+
+If the zip is too large for the Campus 4.0 upload limit, drop the
+dataset folder from the zip command above and add a one-line note
+in the submission saying the marker should download MICS7 Nepal
+2025 from https://mics.unicef.org/surveys and place it next to
+project/.
+
+
+--------------------------------------------------------------
+SUBMIT
+--------------------------------------------------------------
+
+Upload the zip via the Campus 4.0 platform. Deadline is 30 April
+2026 (per the assignment brief).
+
+
+--------------------------------------------------------------
+QUICK REFERENCE - File map
+--------------------------------------------------------------
+
+paper.pdf         - the IEEE conference paper (with appendices)
+proposal.pdf      - one-page proposal
+SCREENCAST.md     - script for the recording
+fill_author.sh    - placeholder substitution helper
+README.md         - marker quick start, file map, ref note
+data_processing.md - methodology walkthrough
+pipeline.py       - end-to-end Python pipeline
+child_vulnerability_nepal.ipynb - executed Jupyter notebook
+build_notebook.py - rebuilds the notebook from source
+requirements.txt  - Python dependencies
+figures/          - all PNGs (EDA + results)
+outputs/          - metrics.json, model_results*.csv, importances
+
+
+--------------------------------------------------------------
+CHECKLIST before pressing submit
+--------------------------------------------------------------
+
+[ ] No "[Your Full Name]" / "[Your Student ID]" / "[your.email]"
+    anywhere in paper.tex, proposal.tex, README.md.
+[ ] paper.pdf and proposal.pdf both rebuilt after Step 1.
+[ ] screencast.mp4 (or screencast_link.txt) present.
+[ ] Zip built with NAME_studentID naming.
+[ ] Zip opens cleanly and pipeline.py runs from a fresh extract.
+[ ] Submitted via Campus 4.0 before the deadline.

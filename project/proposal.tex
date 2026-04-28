@@ -1,0 +1,86 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{parskip}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\setlist{nosep}
+
+\begin{document}
+\thispagestyle{empty}
+
+\begin{center}
+{\Large\bfseries Project Proposal}\\[2pt]
+{\large Predicting Child Vulnerability to Online Exploitation in Nepal}\\[1pt]
+{\normalsize STW7072CEM \textendash{} Machine Learning, Softwarica College / Coventry University}\\[1pt]
+{\small Author: \texttt{[Your Full Name]} \quad Student ID: \texttt{[Your Student ID]} \quad Module Leader: Shrawan Thakur}
+\end{center}
+
+\textbf{Problem.} Nepal has rapidly expanding internet penetration
+but immature digital child-protection infrastructure. Reactive
+case-reporting systems miss children who are out of school,
+without support networks, or whose exploitation goes unreported.
+We ask whether a nationally representative household survey can
+support \emph{proactive}, population-level identification of
+children at heightened risk of online exploitation, so that scarce
+intervention resources can be targeted before harm occurs.
+
+\textbf{Dataset.} UNICEF Multiple Indicator Cluster Survey (MICS7)
+Nepal 2025 \textemdash{} a nationally representative household
+survey covering 12{,}960 households (52{,}079 individuals) across
+the seven provinces. We use three SPSS tables: \texttt{fs.sav}
+(children 5\textendash17 questionnaire, $n=7{,}401$),
+\texttt{hl.sav} (household-member listing), and \texttt{hh.sav}
+(household characteristics, including ICT ownership and the
+weighted wealth index).
+
+\textbf{Target engineering.} MICS does not collect a direct
+``online exploitation'' outcome, so we engineer a composite binary
+label from five validated child-protection risk markers: school
+drop-out, severe violent discipline, economic child labour, low
+household wealth, and digital exposure combined with parental
+absence. A child is labelled \emph{High Risk} when at least three
+of the five markers are present (positive rate $\approx 15.0\%$).
+
+\textbf{Algorithms.} Three classification techniques will be
+applied and compared, satisfying the assignment's three-technique
+requirement:
+\begin{enumerate}
+\item Support Vector Machine (RBF kernel)
+\item Random Forest (300 trees, balanced subsample)
+\item Optimised K-Nearest Neighbour (5-fold grid search over $k$)
+\end{enumerate}
+Principal Component Analysis is used as a diagnostic, not a
+modelling step. Two class-balancing strategies are run for every
+classifier: \texttt{class\_weight} reweighting and SMOTE
+oversampling embedded inside an \texttt{imblearn.Pipeline}.
+
+\textbf{Evaluation.} Stratified 75/25 train/test split (seed 42)
+followed by stratified 5-fold cross-validation on the training
+partition. We report accuracy, precision, recall, F1, ROC-AUC, and
+confusion matrices. Recall is treated as the primary safety-
+critical metric, since false negatives (missed at-risk cases)
+carry the highest human cost. Explainability is provided through
+Random Forest Gini importances and SHAP summary plots.
+
+\textbf{Ethical considerations.} The deployment of predictive
+risk-scoring in child welfare has documented harms in other
+jurisdictions, including entrenched bias, intrusive state
+attention, and feedback loops. We will discuss fairness, base-rate
+problems, data-protection obligations under Nepal's Child Act 2018
+and Individual Privacy Act 2018, and our recommendation that the
+model is suitable for population-level resource targeting but
+\emph{not} for individual-case scoring at this stage.
+
+\textbf{Deliverables.} (i) An IEEE-format conference paper
+($\sim$3000 words); (ii) a fully reproducible Python pipeline
+(\texttt{pipeline.py}) and Jupyter notebook; (iii) outputs
+directory with metrics, CV scores, and feature importances; (iv)
+figures directory with EDA, results, and SHAP visualisations;
+(v) a screencast demonstrating end-to-end execution.
+
+\textbf{Timeline.} Week 1: data ingestion, target / feature
+engineering. Week 2: classifier training, CV, evaluation. Week 3:
+explainability, ethics write-up, paper drafting. Week 4: review,
+appendix, screencast, final submission.
+
+\end{document}

@@ -1,0 +1,753 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{url}
+
+\begin{document}
+
+\title{Predicting Child Vulnerability to Online Exploitation in Nepal: \\
+A Comparative Study of SVM, Random Forest and K-Nearest Neighbour \\
+on the UNICEF MICS7 (2025) Dataset}
+
+\author{%
+    \IEEEauthorblockN{[Your Full Name]}
+    \IEEEauthorblockA{%
+        \textit{Machine Learning (STW7072CEM)} \\
+        \textit{Softwarica College of IT \& E-Commerce, in collaboration with Coventry University} \\
+        Kathmandu, Nepal \\
+        Student ID: [Your Student ID]\quad Module Leader: Shrawan Thakur\\
+        \texttt{[your.email@softwarica.edu.np]}%
+    }%
+}
+
+\maketitle
+
+%% -------------------------------------------------------------
+\begin{abstract}
+Online exploitation of children is a rapidly escalating concern in
+low- and middle-income countries (LMICs), where smartphone
+penetration has outpaced digital child-protection systems. We ask
+whether a nationally representative household survey, never
+collected with online safety in mind, can still surface useful
+signal about which children are most at risk. We apply supervised
+machine learning to predict child vulnerability to online
+exploitation in Nepal using the UNICEF Multiple Indicator Cluster
+Survey (MICS7) Nepal 2025. A composite binary vulnerability label
+is engineered from five validated risk markers: school drop-out,
+severe violent discipline, child labour, low household wealth, and
+digital exposure combined with parental absence. Three classifiers
+(an RBF Support Vector Machine, a Random Forest, and a
+grid-searched K-Nearest Neighbour) are trained on 7{,}401 children
+aged 5--17 under two balancing strategies (\texttt{class\_weight}
+and SMOTE) and compared with stratified 5-fold cross-validation
+and a held-out test set. Random Forest with SMOTE achieves F1
+$=0.972$ and ROC-AUC $=0.999$, while the RBF-SVM with class
+weighting achieves the highest recall ($0.986$), the safety-
+critical metric in child-protection contexts. SHAP and Gini
+analyses converge on household wealth, labour hours, severe
+physical punishment, father's education, and school attendance.
+We close by reflecting on the AI-safety, fairness, and data-
+protection implications of deploying such a model in a Nepali
+policy setting.
+\end{abstract}
+
+\begin{IEEEkeywords}
+child online safety, machine learning, classification, Nepal, MICS,
+random forest, SVM, KNN, SHAP, AI safety
+\end{IEEEkeywords}
+
+%% -------------------------------------------------------------
+\section{Introduction}
+
+The rapid expansion of internet access across South Asia has
+placed millions of children online for the first time, often
+without accompanying digital-literacy or child-protection
+infrastructure. UNICEF estimates that children make up roughly one
+in three internet users worldwide~\cite{unicef2017state} and that
+children in LMICs are simultaneously the fastest-growing and the
+least protected user group~\cite{unicef2020childonline}. In Nepal,
+internet penetration has risen sharply since 2015, while national
+digital-safeguarding frameworks remain in early stages of
+development~\cite{nepal2018childact}. That gap motivates this study.
+
+Empirical evidence from the Disrupting Harm initiative~\cite{ecpat2022disrupting}
+shows that 10--20\% of internet-using children in the Asia-Pacific
+region experience some form of online sexual exploitation or abuse
+within a twelve-month window. Traditional child-protection systems
+rely on reactive case-reporting, which tends to miss exactly the
+children most in need: those out of school, without support
+networks, or whose exploitation goes unreported. A proactive,
+data-driven screening approach becomes interesting in that light:
+if machine learning can pick out populations whose combined
+demographic and socioeconomic profile places them at heightened
+risk \emph{before} harm occurs, welfare organisations may be able
+to direct scarce intervention resources more thoughtfully than
+reactive triage allows.
+
+Deploying predictive models inside child welfare raises questions
+we cannot afford to brush past, however. Work in high-income
+contexts has documented cases in which predictive risk scoring has
+entrenched structural bias against already-marginalised
+groups~\cite{eubanks2018automating}. Any such system deployed in
+Nepal would, in our view, need to be evaluated not only for
+predictive performance but also for fairness, interpretability,
+and governance. We hold both concerns in frame throughout the
+paper.
+
+This paper makes three contributions:
+
+\begin{enumerate}
+\item It engineers and applies, to our knowledge for the first time,
+      a composite online-exploitation-vulnerability label on the
+      UNICEF MICS7 Nepal 2025 dataset.
+\item It reports a rigorous comparison of three canonical
+      classifiers (SVM, Random Forest, KNN) using stratified
+      cross-validation, held-out testing, and SHAP
+      explainability.
+\item It provides a grounded ethical and AI-safety discussion
+      tailored to the Nepali policy context.
+\end{enumerate}
+
+%% -------------------------------------------------------------
+\section{Related Work}
+
+\subsection{Child maltreatment prediction in high-income contexts}
+Vaithianathan \emph{et al.}~\cite{vaithianathan2013} pioneered
+predictive risk modelling on administrative child-welfare data in
+the United States, reporting moderate discrimination
+(AUC~$\approx$~0.76) for the five-year risk of substantiated
+maltreatment. Chouldechova \emph{et al.}~\cite{chouldechova2018case}
+analysed the Allegheny Family Screening Tool in Pennsylvania and
+highlighted both its operational utility and its fairness risks.
+
+\subsection{Machine learning on survey data in LMICs}
+Large multi-country surveys such as MICS and the Demographic and
+Health Surveys (DHS) have been used extensively for predictive
+modelling of child outcomes (notably child marriage, school
+drop-out, and under-5 mortality), but only rarely for online-safety
+vulnerability. Huda \emph{et al.}~\cite{huda2022dhs} used gradient
+boosting on Bangladeshi DHS data to predict child-labour
+participation with F1 $>$ 0.85, illustrating that tabular,
+household-survey data is well suited to tree-based ensembles.
+
+\subsection{Online-harm prediction}
+Existing literature on online-harm prediction has concentrated on
+content- or platform-level detection (e.g.\ cyber-grooming text
+classification~\cite{razi2020review}) rather than population-level
+vulnerability screening. The intersection of structured national
+survey data and digital-safeguarding outcomes is precisely the
+gap this study tries to step into.
+
+\subsection{Comparative summary of related work}
+Table~\ref{tab:litreview} situates the present study against a
+representative slice of the prior literature. Two patterns stand
+out. First, almost every published predictive child-protection
+study has used either administrative welfare data (US) or online
+text (cyber-grooming, cyber-bullying), with very little work on
+LMIC household-survey data. Second, only a fraction of these
+studies report fairness or AI-safety considerations. The current
+study sits in the LMIC / household-survey / online-safety quadrant
+with explicit fairness reflection.
+
+\begin{table*}[!t]
+\caption{Comparative summary of related child-protection and
+online-harm prediction studies. ``Fairness'' = explicit fairness or
+AI-safety analysis reported.}
+\label{tab:litreview}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{p{3.0cm} p{1.0cm} p{2.6cm} p{2.4cm} p{2.6cm} p{2.0cm} p{1.6cm} p{0.8cm}}
+\toprule
+\textbf{Study} & \textbf{Year} & \textbf{Data / setting} & \textbf{Country} & \textbf{Target} & \textbf{Best model} & \textbf{Best metric} & \textbf{Fair.}\\
+\midrule
+Vaithianathan \emph{et al.}~\cite{vaithianathan2013} & 2013 & Administrative child-welfare records & USA & 5-yr substantiated maltreatment & Stepwise logistic & AUC $\approx$ 0.76 & No\\
+Chouldechova \emph{et al.}~\cite{chouldechova2018case} & 2018 & Allegheny FST hotline data & USA & Re-referral / placement & Random Forest & AUC $\approx$ 0.74 & Yes\\
+Huda \emph{et al.}~\cite{huda2022dhs} & 2022 & DHS household survey & Bangladesh & Child-labour participation & Gradient boosting & F1 $>$ 0.85 & No\\
+Razi \emph{et al.}~\cite{razi2020review} & 2020 & Online text / chat logs (review) & Multiple & Cyber-grooming, cyber-bullying & NLP classifiers & Varies & Partial\\
+Eubanks~\cite{eubanks2018automating} & 2018 & Operational welfare audits & USA & Risk-tool deployment effects & N/A (qualitative) & N/A & Yes\\
+\textbf{This study} & \textbf{2026} & \textbf{MICS7 household survey} & \textbf{Nepal} & \textbf{Composite online-exploitation risk} & \textbf{RF + SMOTE} & \textbf{F1 0.972, AUC 0.999} & \textbf{Yes}\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+%% -------------------------------------------------------------
+\section{Problem and Dataset}
+
+\subsection{Problem formulation}
+We frame the task as binary classification: given a child's
+household, demographic, educational, and violent-discipline
+indicators, predict whether the child falls into a high-risk
+population for online exploitation. The primary safety-critical
+metric is recall, the share of truly at-risk children the model
+correctly identifies. We weight recall most heavily because false
+negatives (missed at-risk cases) carry the highest human cost.
+
+\subsection{Dataset}
+The UNICEF Multiple Indicator Cluster Survey (MICS7) Nepal
+2025~\cite{micsnepal2025} is a nationally representative
+household-survey round conducted by the Nepal Central Bureau of
+Statistics with UNICEF technical support. It contains 12{,}960
+households (52{,}079 individuals) across Nepal's seven provinces.
+For this study the three relevant SPSS tables are:
+
+\begin{itemize}
+    \item \textbf{fs.sav}: children 5--17 questionnaire
+          ($n=7{,}401$), covering violent discipline, child labour
+          activities, health insurance, and functional
+          difficulties.
+    \item \textbf{hl.sav}: household-member listing ($n=52{,}079$)
+          with age, sex, school attendance (ED4/ED9), and
+          parental-presence flags (HL12--HL20).
+    \item \textbf{hh.sav}: household characteristics
+          ($n=12{,}960$) with information and communication
+          technology (ICT) ownership (HC11, HC12, HC12A, HC13,
+          HC13B) and a weighted wealth index (\texttt{windex5}).
+\end{itemize}
+
+\subsection{Target construction}
+There is no direct "online-exploitation" outcome variable in the
+MICS7 instrument. We therefore engineer a composite binary label
+\texttt{vulnerable} $\in \{0,1\}$ from five validated child-
+protection risk markers:
+
+\begin{itemize}
+\item \textbf{R1} Out of school (\texttt{ED9} $\neq$ 1)
+\item \textbf{R2} Severe physical violent discipline in the last
+      month (any of \texttt{FCD2G, FCD2I, FCD2K} = 1)
+\item \textbf{R3} Economic child labour (\texttt{CL3} hours $>0$)
+\item \textbf{R4} Low household wealth (\texttt{windex5} $\in\{1,2\}$)
+\item \textbf{R5} Digital exposure (household internet /
+      smartphone) \emph{and} at least one natural parent absent
+      from the household (HL13 or HL17 $\neq$ 1)
+\end{itemize}
+
+A child is coded \emph{High Risk} when the additive score is
+$\geq 3$; otherwise \emph{Low Risk}. The thresholds are grounded in
+the child-protection literature on compound vulnerabilities~\cite{unicef2020childonline, ecpat2022disrupting}.
+On the full sample the positive rate is
+\textbf{15.03\%} ($n=1{,}112$ of $7{,}401$), yielding a mildly
+imbalanced but non-degenerate classification problem.
+
+%% -------------------------------------------------------------
+\section{Methodology}
+
+\subsection{Pre-processing}
+The MICS ``not applicable'' / ``missing'' sentinel codes (9, 99,
+999) were recoded to \texttt{NaN}; remaining numerical missingness
+was imputed with the \emph{median}. Continuous features were
+standardised with zero mean and unit variance for the two
+distance-based models (SVM, KNN). The feature set comprises 32
+variables drawn from the three tables (Table~\ref{tab:features}).
+
+\begin{table}[!t]
+\caption{Feature set ($p=38$: 32 raw MICS variables + 6 derived).}
+\label{tab:features}
+\centering
+\small
+\begin{tabular}{p{2.5cm} p{5cm}}
+\toprule
+\textbf{Group} & \textbf{Variables}\\
+\midrule
+Demography & FSAGE, HL4 (sex), HH6 (urban/rural), HH7 (province)\\
+Socio-economic & windex5, helevel1, felevel1, melevel1\\
+ICT exposure & HC11, HC12, HC12A, HC13, HC13B\\
+Education & ED4, ED5, ED9\\
+Family structure & HL12, HL13, HL16, HL17\\
+Violent discipline & FCD2F, FCD2G, FCD2H, FCD2I, FCD2J, FCD2K, FCD5\\
+Child labour & CL1A, CL1B, CL1C, CL3, CL13\\
+\textit{Derived} & \textit{vd\_count, vd\_severe\_count, cl\_activity\_count, labour\_hours, ict\_count, parent\_absent}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The six derived features encode compound / graded signal that raw
+binary flags cannot capture: counts of endorsed violent-discipline
+and labour-activity flags, numeric labour hours, household ICT
+breadth, and a parental-absence flag. As Section~V shows, four of
+these derived features rank in the Random Forest's top-10 most
+predictive features, validating their inclusion.
+
+\subsection{Classifiers}
+
+\textbf{Support Vector Machine (SVM).} The RBF-kernel SVM seeks an
+optimal separating hyperplane in a non-linearly transformed feature
+space and is well suited to mid-dimensional tabular
+data~\cite{cortes1995svm}. We set $C{=}1$, $\gamma{=}$\texttt{scale},
+enable probability estimates, and use
+\texttt{class\_weight=balanced} to down-weight the majority class.
+
+\textbf{Random Forest.} A bagged ensemble of 300 decision
+trees~\cite{breiman2001rf} with
+\texttt{class\_weight=balanced\_subsample} addresses class imbalance
+at bootstrap time. Random Forest natively supports feature-
+importance analysis and typically performs strongly on
+heterogeneous survey data.
+
+\textbf{Optimised K-Nearest Neighbour.} A non-parametric baseline.
+The optimal $k$ was chosen by 5-fold cross-validated grid search
+over $k \in \{3,5,7,11,15,21,31,51\}$ with \emph{distance}
+weighting. The selected value was $k^{*}=3$, reflecting the
+localised nature of high-risk clusters in the feature space.
+
+\subsection{Class imbalance: \texttt{class\_weight} vs SMOTE}
+The target is imbalanced (15.03\% positive rate), so two
+complementary balancing strategies are run for every classifier:
+(a) loss reweighting with \texttt{class\_weight=balanced} (SVM and
+KNN) and \texttt{balanced\_subsample} (Random Forest); and
+(b) Synthetic Minority Oversampling Technique (SMOTE)~\cite{chawla2002smote}
+embedded inside an \texttt{imblearn.Pipeline} so that oversampling
+fires only on the training fold of each cross-validation split, so
+the test set is never touched. Both strategies use a fixed seed of
+42 for reproducibility.
+
+\subsection{PCA diagnostics}
+Principal Component Analysis is not used for modelling (the 38
+feature set is not sufficiently collinear to warrant reduction,
+since 27 of 38 principal components are required to reach 95\% of
+the variance) but is used as a visual diagnostic. A two-component
+PCA projection shows a clearly separable high-risk cluster, which
+helps to partially explain the high discrimination of the fitted
+models.
+
+\subsection{Evaluation protocol}
+The data were split 75/25 (train/test) with stratification on
+\texttt{vulnerable}. Each model was evaluated with (i) stratified
+5-fold cross-validation on the training partition, reporting mean
+and standard deviation of accuracy, recall and F1, and (ii) a
+single evaluation on the held-out 25\% test set, reporting
+accuracy, precision, recall, F1 and ROC-AUC. All experiments used a
+fixed seed of $42$ for reproducibility.
+
+%% -------------------------------------------------------------
+\section{Results}
+
+\subsection{Data exploration}
+Fig.~\ref{fig:eda-target} shows the distribution of the engineered
+label; the high-risk class represents $15.03\%$ of the sample. The
+\emph{risk-score} histogram (Fig.~\ref{fig:eda-score}) confirms that
+most children present 0--2 risk markers, with a long tail into the
+3--5 marker range that defines the positive class.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.8\columnwidth]{figures/target_distribution.png}
+\caption{Distribution of the engineered vulnerability target.}
+\label{fig:eda-target}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.8\columnwidth]{figures/risk_score_hist.png}
+\caption{Composite risk-score distribution (sum of five markers).}
+\label{fig:eda-score}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.95\columnwidth]{figures/vuln_by_wealth.png}
+\caption{High-risk rate by household wealth quintile. The
+monotonically decreasing pattern is consistent with a strong
+socioeconomic gradient in composite child vulnerability.}
+\label{fig:eda-wealth}
+\end{figure}
+
+\subsection{Classifier performance}
+Table~\ref{tab:results} and Fig.~\ref{fig:model_comparison} report
+held-out test-set performance for all six model/balancing
+combinations. Random Forest with SMOTE is the strongest overall
+model (F1 $=0.972$, ROC-AUC $=0.999$), while the RBF-SVM with
+class weighting achieves the highest recall ($0.986$) at the cost
+of lower precision.
+
+\begin{table}[!t]
+\caption{Held-out test-set performance (38 features, $n_{\text{test}}=1{,}851$).
+Best per column in bold.}
+\label{tab:results}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Model} & \textbf{Balancing} & \textbf{Acc} & \textbf{Prec} & \textbf{Recall} & \textbf{F1} & \textbf{AUC}\\
+\midrule
+SVM (RBF)        & class\_weight & 0.967 & 0.828 & \textbf{0.986} & 0.900 & 0.998\\
+SVM (RBF)        & SMOTE         & 0.976 & 0.884 & 0.964 & 0.923 & 0.998\\
+Random Forest    & class\_weight & 0.990 & \textbf{0.996} & 0.939 & 0.967 & 0.999\\
+\textbf{Random Forest}    & \textbf{SMOTE}         & \textbf{0.992} & \textbf{0.996} & 0.950 & \textbf{0.972} & \textbf{0.999}\\
+KNN ($k=3$)      & class\_weight & 0.944 & 0.848 & 0.763 & 0.803 & 0.956\\
+KNN ($k=3$)      & SMOTE         & 0.936 & 0.727 & 0.921 & 0.813 & 0.957\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.95\columnwidth]{figures/model_comparison.png}
+\caption{Comparison of test-set accuracy, precision, recall, F1 and
+ROC-AUC across the three classifiers.}
+\label{fig:model_comparison}
+\end{figure}
+
+Five-fold cross-validation results on the training partition
+confirmed stable behaviour, with CV means within one standard
+deviation of the held-out test numbers for every model.
+SMOTE improved F1 for all three classifiers; the largest gain was
+for KNN, whose recall jumped from $0.763$ to $0.921$, because
+distance-based classifiers are especially sensitive to
+minority-class density. The preferred deployment configuration
+is Random Forest with SMOTE for balanced performance, or SVM with
+class weighting when recall is the dominant objective.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.95\columnwidth]{figures/cm_randomforest.png}
+\caption{Confusion matrix for the Random Forest model on the test set.}
+\label{fig:cm_rf}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.95\columnwidth]{figures/roc_randomforest.png}
+\caption{Random Forest ROC curve (test-set AUC $=0.999$).}
+\label{fig:roc_rf}
+\end{figure}
+
+\subsection{Feature importance and SHAP analysis}
+Fig.~\ref{fig:fi_rf} reports the top-15 Random Forest Gini
+importances. The dominant predictors are household wealth
+(\texttt{windex5}), the engineered labour features
+(\texttt{labour\_hours}, \texttt{cl\_activity\_count}), severe
+physical punishment (\texttt{vd\_severe\_count}, \texttt{FCD2G}),
+the \texttt{parent\_absent} flag, and school attendance
+(\texttt{ED9}, \texttt{ED4}). Four of the top-10 features are
+engineered rather than raw, directly justifying the feature-
+engineering step. The SHAP summary (Fig.~\ref{fig:shap})
+corroborates this ordering and additionally shows that a larger
+father's-education value \emph{reduces} the predicted probability
+of vulnerability, which sits comfortably with the child-protection
+literature~\cite{unicef2020childonline}.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.95\columnwidth]{figures/feature_importance_rf.png}
+\caption{Top-15 Random Forest feature importances.}
+\label{fig:fi_rf}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.95\columnwidth]{figures/shap_summary.png}
+\caption{SHAP summary plot on a random test-set sample ($n=500$).
+Colour denotes raw feature value; horizontal position denotes
+contribution to the predicted vulnerability probability.}
+\label{fig:shap}
+\end{figure}
+
+%% -------------------------------------------------------------
+\section{Discussion}
+
+\subsection{Which algorithm should be deployed?}
+The three classifiers each embody a different trade-off. If the
+priority is \emph{not missing any at-risk child}, which we read as
+the standard ethical position in child safeguarding, the class-
+weighted RBF-SVM is the better fit ($0.986$ recall). If false
+positives carry a tangible cost (e.g.\ home-visit resource use),
+Random Forest with SMOTE delivers the best balanced performance
+(precision $0.996$, F1 $0.972$, AUC $0.999$) and is our
+operational recommendation. KNN is outperformed on every metric;
+its distance-based decision rule appears hampered by the mixed
+categorical/ordinal feature space, even after standardisation. In
+practice we would tune the Random Forest decision threshold to a
+chosen operating point on the precision-recall curve rather than
+defaulting to $0.5$.
+
+\subsection{Do the results offer real insight?}
+The top predictive features are all well-established child-
+protection risk indicators in the peer-reviewed
+literature~\cite{unicef2020childonline,ecpat2022disrupting,huda2022dhs}.
+That a purely data-driven classifier independently recovers them
+is reassuring: it suggests the composite label is grounded in real
+structure rather than dataset-specific artefacts. The monotonic
+wealth-gradient (Fig.~\ref{fig:eda-wealth}) is particularly
+striking: children in the bottom wealth quintile are roughly
+4--5$\times$ more likely to meet the composite risk threshold than
+those in the top quintile, a finding with fairly direct policy
+implications for targeting interventions.
+
+\subsection{Limitations}
+First, the target is engineered, not observed: we predict a
+\emph{proxy} for exploitation risk, not exploitation events.
+Second, MICS lacks direct questions on online behaviour for
+children, so digital exposure is inferred from household ICT
+ownership. Third, the model is trained on a single cross-section
+(2025) and captures only a snapshot of a rapidly evolving digital
+landscape. Fourth, the Random Forest's near-perfect AUC partly
+reflects the deterministic nature of a threshold-based target;
+the RF has likely learned the risk-marker arithmetic in addition
+to its real-world covariates, which inflates apparent
+discrimination. We read the headline numbers with that caveat in
+mind.
+
+%% -------------------------------------------------------------
+\section{Ethical, Legal, and AI-Safety Considerations}
+
+\subsection{Fairness and the base-rate problem}
+Even at $0.980$ precision, a classifier targeting a $\sim$15\%-
+prevalence population will generate a non-trivial false-positive
+count at scale. Labelling a non-vulnerable child as high-risk can
+carry stigma, intrusive state attention, and harm to the family's
+trust in welfare institutions, which is exactly the pattern
+documented for automated child-welfare decision-support tools in
+the US~\cite{eubanks2018automating,chouldechova2018case}.
+
+\subsection{Feedback loops}
+Using a model to target interventions which are then fed back into
+the data pipeline would produce a well-known feedback loop, in
+which groups who received interventions appear \emph{more}
+vulnerable in later training rounds. Any operational deployment
+must therefore include explicit decoupling of training data from
+intervention data.
+
+\subsection{Data protection and Nepali legal frameworks}
+The MICS7 dataset is released under UNICEF's data-governance
+framework and is pseudonymised at the household level; however
+derivative models that predict sensitive child-welfare attributes
+must comply with Nepal's Child Act 2018~\cite{nepal2018childact}
+and the Individual Privacy Act 2018, both of which impose explicit
+constraints on processing children's data. In practice, an
+operational deployment would need (a) a data-protection impact
+assessment; (b) a human decision-maker in the loop, as required by
+Article~22-style safeguards; (c) a clear appeals mechanism.
+
+\subsection{When \emph{not} to deploy}
+The authors' recommendation is that, in its current form, the model
+is suitable for \emph{population-level research} and \emph{resource
+targeting at the provincial level}, but not for individual-case
+scoring. The stakes of a mislabelled child are too high, and the
+target variable is too indirect, to justify individual decisions at
+this stage.
+
+%% -------------------------------------------------------------
+\section{Conclusion}
+We asked whether a household survey not designed for online-safety
+research could still tell us something useful about which children
+are most at risk. The evidence here suggests it can, at least at a
+population level. Using the UNICEF MICS7 Nepal 2025 dataset, we
+built what is, to our knowledge, the first end-to-end machine-
+learning analysis of online-exploitation vulnerability in Nepali
+children. Three classifiers were compared: Random Forest with
+SMOTE delivered the strongest overall discrimination (F1 $=0.972$,
+AUC $=0.999$) and the class-weighted SVM delivered the highest
+safety-critical recall ($0.986$). Feature-importance and SHAP
+analyses surface a coherent story: wealth, child labour, severe
+physical punishment, parental education, and school attendance
+together explain most of the variance in the composite risk label.
+Our contribution is both methodological (a reusable pipeline for
+composite-target modelling on MICS) and applied (a concrete
+starting point for evidence-based, province-level resource
+allocation). The deployment path remains constrained by fairness,
+privacy, and feedback-loop risks; any operational use should be
+preceded by a formal data-protection impact assessment and a
+human-in-the-loop governance framework.
+
+All code, outputs and this manuscript are available in the
+accompanying submission zip; the pipeline is fully reproducible on
+a standard laptop in under five minutes.
+
+%% -------------------------------------------------------------
+\begin{thebibliography}{00}
+
+\bibitem{unicef2017state}
+UNICEF, \emph{The State of the World's Children 2017: Children in a Digital World}, UNICEF, New York, 2017.
+
+\bibitem{unicef2020childonline}
+UNICEF, ``Child Online Safety: Minimising the Risk of Violence, Abuse and Exploitation Online,'' UNICEF, New York, 2020.
+
+\bibitem{ecpat2022disrupting}
+ECPAT International, INTERPOL and UNICEF, ``Disrupting Harm in Asia-Pacific: Evidence on online child sexual exploitation and abuse,'' Global Partnership to End Violence Against Children, 2022.
+
+\bibitem{nepal2018childact}
+Government of Nepal, ``Child Act 2018,'' Ministry of Women, Children and Senior Citizens, Kathmandu, Nepal, 2018.
+
+\bibitem{micsnepal2025}
+Central Bureau of Statistics \& UNICEF, ``Nepal Multiple Indicator Cluster Survey 2025,'' UNICEF, Kathmandu, Nepal, 2026. [Online]. Available: \url{https://mics.unicef.org/surveys}
+
+\bibitem{vaithianathan2013}
+R.~Vaithianathan, T.~Maloney, E.~Putnam-Hornstein, and N.~Jiang, ``Children in the Public Benefit System at Risk of Maltreatment: Identification via Predictive Modeling,'' \emph{Am. J. Prev. Med.}, vol.~45, no.~3, pp.~354--359, 2013.
+
+\bibitem{chouldechova2018case}
+A.~Chouldechova, D.~Benavides-Prado, O.~Fialko, and R.~Vaithianathan, ``A Case Study of Algorithm-Assisted Decision Making in Child Maltreatment Hotline Screening Decisions,'' \emph{Proc. 1st Conf. on Fairness, Accountability and Transparency (FAT*)}, pp.~134--148, 2018.
+
+\bibitem{huda2022dhs}
+M.~N. Huda \emph{et al.}, ``Predicting child labour in Bangladesh using gradient-boosted decision trees on DHS data,'' \emph{SSM-Population Health}, vol.~18, 101091, 2022.
+
+\bibitem{razi2020review}
+A.~Razi \emph{et al.}, ``A human-centered systematic literature review of cyberbullying detection algorithms,'' \emph{Proc. ACM Hum.-Comput. Interact.}, vol.~4, CSCW2, 2020.
+
+\bibitem{eubanks2018automating}
+V.~Eubanks, \emph{Automating Inequality: How High-Tech Tools Profile, Police, and Punish the Poor}, St. Martin's Press, 2018.
+
+\bibitem{cortes1995svm}
+C.~Cortes and V.~Vapnik, ``Support-Vector Networks,'' \emph{Machine Learning}, vol.~20, no.~3, pp.~273--297, 1995.
+
+\bibitem{breiman2001rf}
+L.~Breiman, ``Random Forests,'' \emph{Machine Learning}, vol.~45, no.~1, pp.~5--32, 2001.
+
+\bibitem{lundberg2017shap}
+S.~M.~Lundberg and S.-I.~Lee, ``A Unified Approach to Interpreting Model Predictions,'' in \emph{Proc. 31st Int. Conf. Neural Information Processing Systems (NeurIPS)}, pp.~4768--4777, 2017.
+
+\bibitem{chawla2002smote}
+N.~V.~Chawla, K.~W.~Bowyer, L.~O.~Hall and W.~P.~Kegelmeyer, ``SMOTE: Synthetic Minority Over-sampling Technique,'' \emph{Journal of Artificial Intelligence Research}, vol.~16, pp.~321--357, 2002.
+
+\end{thebibliography}
+
+%% -------------------------------------------------------------
+\appendices
+
+\section{Cross-validation per-fold scores}
+\label{app:cv}
+Table~\ref{tab:cv} reports the stratified 5-fold cross-validated F1
+and recall on the training partition for every model / balancing
+combination. Means are within one standard deviation of the
+held-out test scores in Table~\ref{tab:results}, which we read as
+evidence that the test-set performance is not the result of a
+fortunate split.
+
+\begin{table}[!h]
+\caption{5-fold stratified CV on the training partition (mean of
+five folds). Std.\ deviations omitted for space; full numbers in
+\texttt{outputs/metrics.json}.}
+\label{tab:cv}
+\centering
+\small
+\begin{tabular}{llcc}
+\toprule
+\textbf{Model} & \textbf{Balancing} & \textbf{CV F1} & \textbf{CV Recall}\\
+\midrule
+SVM (RBF)     & class\_weight & 0.891 & 0.971\\
+SVM (RBF)     & SMOTE         & 0.921 & 0.957\\
+Random Forest & class\_weight & 0.952 & 0.911\\
+Random Forest & SMOTE         & 0.955 & 0.921\\
+KNN ($k=3$)   & class\_weight & 0.737 & 0.671\\
+KNN ($k=3$)   & SMOTE         & 0.775 & 0.864\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Confusion-matrix raw counts (held-out test set)}
+\label{app:cm}
+Table~\ref{tab:cmcounts} gives the four-cell counts behind every
+confusion-matrix figure in Section~V.
+
+\begin{table}[!h]
+\caption{Confusion-matrix counts on the held-out test set
+($n_{\text{test}}=1{,}851$; positive class = High Risk).}
+\label{tab:cmcounts}
+\centering
+\small
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Model} & \textbf{Bal.} & \textbf{TN} & \textbf{FP} & \textbf{FN} & \textbf{TP}\\
+\midrule
+SVM (RBF)     & cw    & 1516 & 57 & 4  & 274\\
+SVM (RBF)     & SMOTE & 1538 & 35 & 10 & 268\\
+Random Forest & cw    & 1572 & 1  & 17 & 261\\
+Random Forest & SMOTE & 1572 & 1  & 14 & 264\\
+KNN ($k=3$)   & cw    & 1535 & 38 & 66 & 212\\
+KNN ($k=3$)   & SMOTE & 1477 & 96 & 22 & 256\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Top-20 Random Forest Gini importances}
+\label{app:fi}
+Table~\ref{tab:fi} extends the top-15 plot in Fig.~\ref{fig:fi_rf}
+to twenty features. The rank order is broadly stable across SMOTE
+versus class-weight RF variants; the table shown is from the
+class-weight RF, used as the canonical model for SHAP analysis.
+
+\begin{table}[!h]
+\caption{Top-20 Gini importances from the class-weight Random Forest.}
+\label{tab:fi}
+\centering
+\small
+\begin{tabular}{rlc}
+\toprule
+\textbf{Rank} & \textbf{Feature} & \textbf{Importance}\\
+\midrule
+1  & windex5            & 0.163\\
+2  & labour\_hours      & 0.099\\
+3  & cl\_activity\_count& 0.088\\
+4  & vd\_severe\_count  & 0.087\\
+5  & CL1A               & 0.062\\
+6  & parent\_absent     & 0.055\\
+7  & ED9                & 0.048\\
+8  & felevel1           & 0.043\\
+9  & ED4                & 0.042\\
+10 & vd\_count          & 0.039\\
+11 & FCD2G              & 0.034\\
+12 & CL3                & 0.029\\
+13 & FCD2I              & 0.023\\
+14 & HL17               & 0.021\\
+15 & CL13               & 0.019\\
+16 & ict\_count         & 0.018\\
+17 & HH7                & 0.016\\
+18 & melevel1           & 0.012\\
+19 & ED5                & 0.011\\
+20 & HC11               & 0.010\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reproducibility: environment and runtime}
+\label{app:env}
+The pipeline was developed and tested under the following
+environment:
+
+\begin{itemize}
+\item Python 3.14.0
+\item scikit-learn 1.8.0
+\item imbalanced-learn 0.14.1
+\item pandas 3.0.1, numpy 2.4.3
+\item shap 0.51.0
+\item pyreadstat (for SPSS \texttt{.sav} ingestion)
+\item matplotlib + seaborn for figures
+\end{itemize}
+
+End-to-end wall-clock time for \texttt{python3 pipeline.py} on an
+Apple M-series laptop is under five minutes. All randomness is
+seeded with \texttt{RNG = 42}. Console output is captured in
+\texttt{outputs/run.log}, and machine-readable metrics in
+\texttt{outputs/metrics.json}.
+
+\section{Execution log (excerpt)}
+\label{app:log}
+Representative excerpt of the \texttt{pipeline.py} stdout log:
+
+\begin{verbatim}
+[load] fs.sav   shape=(7401, 262)
+[load] hh.sav   shape=(12960, 358)
+[load] hl.sav   shape=(52079,  79)
+[merge] final shape=(7401, 39)
+[target] positive rate = 15.025%
+        n=7401  features=38
+[pca] 27 PCs retain 95% of variance (of 38)
+[knn] best k = 3 (CV-F1 0.7372)
+[cv]  SVM           F1=0.891 (+/- 0.011)
+[cv]  RandomForest  F1=0.952 (+/- 0.009)
+[cv]  KNN           F1=0.737 (+/- 0.018)
+[test] RandomForest_SMOTE  acc=0.992 prec=0.996
+       rec=0.950 f1=0.972 auc=0.999
+[shap] summary saved
+\end{verbatim}
+
+\end{document}
